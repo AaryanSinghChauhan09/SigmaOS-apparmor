@@ -12,6 +12,6 @@ provides = ["apparmor","mac-profiles"]
 depends_on = []
 
 [maturity]
-status = "Scaffold"
-test_evidence = "Compiles and passes AAA unit tests"
-next_milestone = "Hardware and runtime integration"
+status = "Beta"
+test_evidence = "cargo test: 5 AAA tests — header forms (named/bare/flags), traversal+unclosed rejection, PolicyStore mode transitions, load_dir profile scan + disable/ symlink resolution, ScanFailed failure path; cargo clippy -D warnings + fmt clean"
+next_milestone = "aa-status parity: per-profile rule detail, hat/subprofile parsing, complain-mode log tailing; .deb packaging for trixie-sigmaos overlay"

@@ -1,5 +1,7 @@
 use pretty_assertions::assert_eq;
 use sigmaos_apparmor_lib::{parse_profile, AppArmorError, PolicyStore, ProfileMode};
+use std::fs;
+use std::path::PathBuf;
 
 #[test]
 fn parse_profile_and_transition_mode_aaa() {
@@ -47,4 +49,75 @@ fn parse_profile_rejects_traversal_and_unclosed_aaa() {
             "unterminated profile block (missing '}')"
         ))
     );
+}
+
+#[test]
+fn parse_header_forms_aaa() {
+    // Arrange — the three header spellings AppArmor accepts.
+    let named = "profile firefox /usr/lib/firefox/firefox {\n  /etc/** r,\n}\n";
+    let bare_path = "/usr/bin/sigmaos-doctor {\n  /run/** r,\n}\n";
+    let bare_flags = "/usr/bin/cupsd flags=(complain) {\n  /var/spool/** rw,\n}\n";
+
+    // Act
+    let p_named = parse_profile(named).expect("named profile");
+    let p_path = parse_profile(bare_path).expect("bare path profile");
+    let p_flags = parse_profile(bare_flags).expect("flags profile");
+
+    // Assert
+    assert_eq!(p_named.name, "firefox");
+    assert_eq!(p_named.mode, ProfileMode::Enforce);
+    assert_eq!(p_path.name, "/usr/bin/sigmaos-doctor");
+    assert_eq!(p_flags.name, "/usr/bin/cupsd");
+    assert_eq!(p_flags.mode, ProfileMode::Complain);
+}
+
+#[test]
+fn load_dir_scans_profiles_and_disable_symlinks_aaa() {
+    // Arrange — /etc/apparmor.d-style tree in a temp dir.
+    let dir = std::env::temp_dir().join(format!("sigmaos-apparmor-test-{}", std::process::id()));
+    let disable = dir.join("disable");
+    fs::create_dir_all(&disable).expect("create policy dir");
+    fs::write(
+        dir.join("usr.bin.one"),
+        "profile one /usr/bin/one {\n  /etc/** r,\n}\n",
+    )
+    .expect("write profile one");
+    fs::write(
+        dir.join("usr.bin.two"),
+        "/usr/bin/two flags=(complain) {\n  /tmp/** rw,\n}\n",
+    )
+    .expect("write profile two");
+    #[cfg(unix)]
+    std::os::unix::fs::symlink("../usr.bin.one", disable.join("usr.bin.one"))
+        .expect("create disable symlink");
+
+    let mut store = PolicyStore::default();
+
+    // Act
+    let loaded = store.load_dir(&dir).expect("scan policy dir");
+
+    // Assert
+    assert_eq!(loaded, 2);
+    assert_eq!(store.get("one").map(|p| p.mode), Some(ProfileMode::Disable));
+    assert_eq!(
+        store.get("/usr/bin/two").map(|p| p.mode),
+        Some(ProfileMode::Complain)
+    );
+    assert_eq!(store.counts(), (0, 1, 1));
+
+    // Cleanup
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn load_dir_missing_path_fails_fast_aaa() {
+    // Arrange
+    let mut store = PolicyStore::default();
+    let missing = PathBuf::from("/nonexistent/sigmaos-apparmor-dir");
+
+    // Act
+    let result = store.load_dir(&missing);
+
+    // Assert — deterministic failure path, not a silent empty store.
+    assert!(matches!(result, Err(AppArmorError::ScanFailed(_, _))));
 }

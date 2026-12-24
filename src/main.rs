@@ -10,7 +10,7 @@ use std::process::ExitCode;
 fn print_help() {
     println!(
         "sigmaos-apparmor 0.1.0 — MAC profile validator and status tool\n\
-         Usage: sigmaos-apparmor [--profile FILE] [--mode enforce|complain|disable] [--json]"
+         Usage: sigmaos-apparmor [--profile FILE] [--profiles-dir DIR]... \\\n                [--mode enforce|complain|disable] [--json]"
     );
 }
 
@@ -22,6 +22,7 @@ fn main() -> ExitCode {
     }
 
     let mut profile_path: Option<PathBuf> = None;
+    let mut profile_dirs: Vec<PathBuf> = Vec::new();
     let mut mode_override: Option<ProfileMode> = None;
     let mut json = false;
 
@@ -30,7 +31,19 @@ fn main() -> ExitCode {
         match args[i].as_str() {
             "--profile" => {
                 i += 1;
-                profile_path = args.get(i).map(PathBuf::from);
+                let Some(v) = args.get(i) else {
+                    eprintln!("error: --profile requires a value");
+                    return ExitCode::from(2);
+                };
+                profile_path = Some(PathBuf::from(v));
+            }
+            "--profiles-dir" => {
+                i += 1;
+                let Some(v) = args.get(i) else {
+                    eprintln!("error: --profiles-dir requires a value");
+                    return ExitCode::from(2);
+                };
+                profile_dirs.push(PathBuf::from(v));
             }
             "--mode" => {
                 i += 1;
@@ -56,6 +69,15 @@ fn main() -> ExitCode {
     }
 
     let mut store = PolicyStore::default();
+    for dir in &profile_dirs {
+        match store.load_dir(dir) {
+            Ok(n) => eprintln!("loaded {n} profile(s) from {}", dir.display()),
+            Err(e) => {
+                eprintln!("error: {e}");
+                return ExitCode::from(1);
+            }
+        }
+    }
     if let Some(path) = profile_path {
         let content = match fs::read_to_string(&path) {
             Ok(c) => c,
@@ -79,7 +101,13 @@ fn main() -> ExitCode {
 
     if json {
         println!("{}", store.status_json());
+        if !profile_dirs.is_empty() {
+            println!("{}", store.profiles_json());
+        }
     } else {
+        for p in store.iter() {
+            println!("{}\t{}", p.name, p.mode.as_str());
+        }
         let (e, c, d) = store.counts();
         println!("enforce={e} complain={c} disable={d}");
     }
