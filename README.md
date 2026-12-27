@@ -2,7 +2,7 @@
 
 - **Description:** Mandatory Access Control profile parser and mode manager for SigmaOS
 - **Language:** rust · **Maturity:** Beta
-- **Implementation:** Rust crate — 2 source file(s), ~513 non-empty LOC
+- **Implementation:** Rust crate — 2 source file(s), ~515 non-empty LOC
 - **Tests:** `tests/` present
 - **Provides:** `apparmor`, `mac-profiles`
 
