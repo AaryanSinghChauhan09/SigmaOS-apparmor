@@ -213,10 +213,12 @@ pub struct PolicyStore {
     profiles: BTreeMap<String, MacProfile>,
 }
 
-/// Derive a profile name from a policy file path the way the AppArmor
-/// loader does: the file stem, or the symlink target stem under `disable/`.
+/// Derive a policy-file identifier from a path the way the AppArmor
+/// loader does: the full file name, or the symlink target name under
+/// `disable/`. Dotted policy names like `usr.bin.foo` must not be
+/// truncated at the last dot.
 fn profile_name_for(path: &Path) -> String {
-    path.file_stem()
+    path.file_name()
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_default()
 }
@@ -261,8 +263,8 @@ impl PolicyStore {
         let mut disabled_names = Vec::new();
         // Policy files are named independently of the header profile name
         // (e.g. file `usr.bin.foo` may declare `profile foo /usr/bin/foo`).
-        // `disable/` entries match the file stem, so keep the mapping.
-        let mut stem_to_name: BTreeMap<String, String> = BTreeMap::new();
+        // `disable/` entries match the file name, so keep the mapping.
+        let mut file_to_name: BTreeMap<String, String> = BTreeMap::new();
 
         for entry in entries {
             let entry = entry
@@ -289,7 +291,7 @@ impl PolicyStore {
                 Ok(prof) => {
                     let stem = profile_name_for(&path);
                     if !stem.is_empty() {
-                        stem_to_name.insert(stem, prof.name.clone());
+                        file_to_name.insert(stem, prof.name.clone());
                     }
                     self.insert(prof);
                     loaded += 1;
@@ -308,7 +310,7 @@ impl PolicyStore {
         for disabled in disabled_names {
             // A disable entry names a policy file; resolve it through the
             // stem map first, then fall back to a literal profile name.
-            let name = stem_to_name.get(&disabled).cloned().unwrap_or(disabled);
+            let name = file_to_name.get(&disabled).cloned().unwrap_or(disabled);
             if let Some(p) = self.profiles.get_mut(&name) {
                 p.mode = ProfileMode::Disable;
             } else {
@@ -323,9 +325,9 @@ impl PolicyStore {
         Ok(loaded)
     }
 
-    /// Collect candidate profile names disabled via `dir/disable/`.
+    /// Collect candidate policy identifiers disabled via `dir/disable/`.
     /// Each entry contributes its own name plus — for symlinks — the
-    /// resolved target's file stem, so both `disable/foo -> ../foo` and
+    /// resolved target's file name, so both `disable/foo -> ../foo` and
     /// `disable/foo -> /etc/apparmor.d/bar` mark the right profile.
     fn scan_disable_dir(&self, dir: &Path) -> Result<Vec<String>, AppArmorError> {
         let entries = fs::read_dir(dir)
