@@ -1,7 +1,7 @@
 [component]
 name = "SigmaOS-apparmor"
 tier = 2
-stability = "scaffold"
+stability = "beta"
 language = "rust"
 license = "GPL-3.0-or-later"
 description = "Mandatory Access Control profile parser and mode manager for SigmaOS"
