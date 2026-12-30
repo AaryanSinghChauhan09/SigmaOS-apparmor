@@ -74,7 +74,7 @@ Maintainer: SigmaOS Contributors <sigmaos@users.noreply.github.com>
 Section: utils
 Priority: optional
 Depends: libc6
-Description: SigmaOS-apparmor
+Description: Mandatory Access Control profile parser and mode manager for SigmaOS
  SigmaOS-apparmor — Mandatory Access Control profile parser and mode manager.
 CTL
 
