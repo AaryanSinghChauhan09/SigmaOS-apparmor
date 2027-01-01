@@ -1,6 +1,7 @@
 //! CLI entrypoint for `sigmaos-apparmor`.
 
 #![forbid(unsafe_code)]
+#![deny(clippy::all)]
 
 use sigmaos_apparmor_lib::{parse_profile, PolicyStore, ProfileMode};
 use std::fs;
@@ -9,13 +10,18 @@ use std::process::ExitCode;
 
 fn print_help() {
     println!(
-        "sigmaos-apparmor 0.1.0 — MAC profile validator and status tool\n\
-         Usage: sigmaos-apparmor [--profile FILE] [--profiles-dir DIR]... \\\n                [--mode enforce|complain|disable] [--json]"
+        "sigmaos-apparmor {} — MAC profile validator and status tool\n\
+         Usage: sigmaos-apparmor [--profile FILE] [--profiles-dir DIR]... \\\n                [--mode enforce|complain|disable] [--json] [--version]",
+        env!("CARGO_PKG_VERSION")
     );
 }
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.iter().any(|a| a == "-V" || a == "--version") {
+        println!("sigmaos-apparmor {}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
+    }
     if args.is_empty() || args.iter().any(|a| a == "-h" || a == "--help") {
         print_help();
         return ExitCode::SUCCESS;

@@ -121,3 +121,44 @@ fn load_dir_missing_path_fails_fast_aaa() {
     // Assert — deterministic failure path, not a silent empty store.
     assert!(matches!(result, Err(AppArmorError::ScanFailed(_, _))));
 }
+
+#[test]
+fn cli_help_version_and_json_profile_validate() {
+    // Arrange
+    let bin = env!("CARGO_BIN_EXE_sigmaos-apparmor");
+    let dir = std::env::temp_dir().join(format!("aa-cli-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    let prof = dir.join("usr.bin.demo");
+    fs::write(&prof, "profile demo /usr/bin/demo {\n  /etc/** r,\n}\n").unwrap();
+
+    // Act
+    let ver = std::process::Command::new(bin)
+        .arg("--version")
+        .output()
+        .expect("version");
+    let out = std::process::Command::new(bin)
+        .args([
+            "--profiles-dir",
+            dir.to_str().unwrap(),
+            "--profile",
+            prof.to_str().unwrap(),
+            "--json",
+        ])
+        .output()
+        .expect("json");
+    let bad = std::process::Command::new(bin)
+        .arg("--unknown-flag")
+        .output()
+        .expect("bad");
+
+    // Assert
+    assert!(ver.status.success());
+    assert!(String::from_utf8_lossy(&ver.stdout).contains("sigmaos-apparmor"));
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("\"enforce\":1"));
+    assert!(stdout.contains("\"demo\""));
+    assert_eq!(bad.status.code(), Some(2));
+    let _ = fs::remove_dir_all(&dir);
+}
