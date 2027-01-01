@@ -3,7 +3,7 @@
 - **Description:** Mandatory Access Control profile parser and mode manager for SigmaOS
 - **Language:** rust · **Maturity:** Beta
 - **Implementation:** Rust crate — 2 source file(s), ~515 non-empty LOC
-- **Tests:** `tests/` present
+- **Tests:** `tests/` present · ships a `.deb` via `scripts/build-deb.sh`
 - **Provides:** `apparmor`, `mac-profiles`
 
 ## Next milestone
@@ -20,6 +20,11 @@ cargo test: 5 AAA tests — header forms (named/bare/flags), traversal+unclosed 
 cargo build --release
 cargo run --release --
 # or install: cargo install --path .
+```
+
+```sh
+scripts/build-deb.sh        # emits ./<pkg>_<ver>_*.deb
+sudo apt install ./*.deb      # Debian-track install
 ```
 
 ## What's next
