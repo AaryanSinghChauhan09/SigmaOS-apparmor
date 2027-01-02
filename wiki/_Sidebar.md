@@ -2,6 +2,7 @@
 
 - [Home](Home.md)
 - [APPARMOR_Wiki](APPARMOR_Wiki.md) — SigmaOS-apparmor Component Wiki
+- [Development-Plan](Development-Plan.md) — SigmaOS-apparmor — Development Plan
 - [Regression-matrix](Regression-matrix.md) — SigmaOS-apparmor — Regression Matrix
 - [SIGMAOS-APPARMOR_Wiki](SIGMAOS-APPARMOR_Wiki.md) — SigmaOS-SigmaOS-apparmor Component Wiki
 
